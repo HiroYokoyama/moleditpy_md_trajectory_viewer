@@ -16,6 +16,9 @@ Writes, beside this script:
     water300.trr        the same frames with coordinates and velocities
     water300.dcd        the same frames with unit cells (CHARMM layout)
     tiny3.gro / .xtc    3 atoms, the uncompressed XTC path
+    mixed.trr           10 atoms; coordinate frames alternating with velocity-only ones
+    wide.xtc            40 atoms spanning 20,000 nm: the large-integer XTC path
+    coarse.xtc          50 atoms at precision 100, no box
     reference.npz       coordinates (Angstrom), boxes, times and steps as MDAnalysis
                         reads them back from each file
 """
@@ -71,7 +74,34 @@ def main(gro, xtc):
             u.trajectory[f]
             w.write(tiny)
 
+    # Velocity-only frames between coordinate frames (nstvout < nstxout).
+    with TRRFile(str(HERE / "mixed.trr"), "w") as trr:
+        box = np.eye(3, dtype=np.float32) * 2.0
+        for k in range(4):
+            x = (np.arange(30, dtype=np.float32).reshape(10, 3) + k) / 10.0
+            v = np.full((10, 3), k, np.float32)
+            trr.write(x, v, None, box, 2 * k, 2.0 * k, 0.0, 10)
+            trr.write(None, v, None, box, 2 * k + 1, 2.0 * k + 1, 0.0, 10)
+
+    # XTC paths the tutorial files do not reach.
+    rng = np.random.default_rng(2)
+    with XTCFile(str(HERE / "wide.xtc"), "w") as xtc:
+        for k in range(3):
+            # A span above 16,777 nm at precision 1000 needs the large-integer path.
+            x = rng.uniform(0, 3, size=(40, 3)).astype(np.float32)
+            x[0] = (20000.0 + k, 1.0, 1.0)
+            xtc.write(x, np.eye(3, dtype=np.float32) * 3, k, float(k))
+    with XTCFile(str(HERE / "coarse.xtc"), "w") as xtc:
+        for k in range(3):
+            x = rng.uniform(0, 3, size=(50, 3)).astype(np.float32)
+            xtc.write(x, np.zeros((3, 3), np.float32), k, 0.5 * k, precision=100.0)
+
     ref = {}
+    for name in ("wide", "coarse"):
+        with XTCFile(str(HERE / f"{name}.xtc")) as fh:
+            ref[f"{name}_x"] = np.array([r.x * 10 for r in fh], np.float32)
+    with TRRFile(str(HERE / "mixed.trr")) as fh:
+        ref["mixed_x"] = np.array([r.x * 10 for r in fh if r.hasx], np.float32)
     with XTCFile(str(HERE / "water300.xtc")) as fh:
         fr = list(fh)
         ref["xtc_x"] = np.array([r.x * 10 for r in fr], np.float32)

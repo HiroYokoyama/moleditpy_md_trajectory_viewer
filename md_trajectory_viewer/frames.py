@@ -33,10 +33,15 @@ def open_mmap(path):
     return mm, handle
 
 
+def _cos(degrees):
+    """cos of an angle in degrees; exactly 0 at 90 so right angles stay exact."""
+    return 0.0 if degrees == 90.0 else math.cos(math.radians(degrees))
+
+
 def cell_from_parameters(a, b, c, alpha, beta, gamma):
     """Rows-are-vectors cell from lengths (Angstrom) and angles (degrees)."""
-    ca, cb, cg = (math.cos(math.radians(v)) for v in (alpha, beta, gamma))
-    sg = math.sin(math.radians(gamma))
+    ca, cb, cg = _cos(alpha), _cos(beta), _cos(gamma)
+    sg = 1.0 if gamma == 90.0 else math.sin(math.radians(gamma))
     if a <= 0 or b <= 0 or c <= 0 or abs(sg) < 1e-8:
         return None
     cx = c * cb
