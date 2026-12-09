@@ -119,14 +119,14 @@ class OpenDialog(QDialog):
             self, "Structure file", self._start_dir(), STRUCTURE_FILTER
         )
         if path:
-            self.structure_edit.setText(path)
+            self.structure_edit.setText(os.path.normpath(path))
 
     def _browse_trajectory(self):
         path, _ = QFileDialog.getOpenFileName(
             self, "Trajectory", self._start_dir(), TRAJECTORY_FILTER
         )
         if path:
-            self.trajectory_edit.setText(path)
+            self.trajectory_edit.setText(os.path.normpath(path))
             self.fill_structure()
 
     def fill_structure(self):
@@ -140,7 +140,7 @@ class OpenDialog(QDialog):
             return
         found = topology.find_structure(trajectory, n_atoms)
         if found:
-            self.structure_edit.setText(found)
+            self.structure_edit.setText(os.path.normpath(found))
 
     def _update(self):
         structure, trajectory = self.paths()

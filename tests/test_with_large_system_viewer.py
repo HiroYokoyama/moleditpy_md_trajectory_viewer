@@ -183,9 +183,15 @@ def test_open_file_shows_the_trajectory_and_publishes(app):
 
     app.controller.step(2)
     assert seen[-1]["frame"] == 2 and seen[-1]["time_ps"] == pytest.approx(400.0)
-    np.testing.assert_allclose(
-        app.controller.session.positions(), reference()["xtc_x"][2], atol=1e-4
-    )
+    # Keeping molecules whole moves split waters by whole box vectors only.
+    shown = app.controller.session.positions()
+    raw, box = reference()["xtc_x"][2], reference()["xtc_box"][2]
+    shift = (shown - raw) @ np.linalg.inv(box)
+    np.testing.assert_allclose(shift, np.round(shift), atol=1e-4)
+    assert np.abs(np.round(shift)).sum() > 0
+
+    app.controller.set_value("whole_molecules", False)
+    np.testing.assert_allclose(app.controller.session.positions(), raw, atol=1e-4)
     mol = app.loaded[0]
     assert '"frame": 2' in mol.GetProp("moleditpy_trajectory")
 
