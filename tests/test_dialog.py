@@ -1,5 +1,6 @@
 """The Open Trajectory dialog and the Qt user interface (offscreen)."""
 
+import os
 import shutil
 from types import SimpleNamespace
 
@@ -96,6 +97,16 @@ def test_note_is_shown(qapp):
     d = dialog.OpenDialog(note="Choose the GRO file")
     labels = [w.text() for w in d.findChildren(dialog.QLabel)]
     assert "Choose the GRO file" in labels
+    d.deleteLater()
+
+
+def test_initial_paths_use_native_separators(qapp, run_dir):
+    gro, xtc = run_dir / "md.gro", run_dir / "md.xtc"
+    mixed = str(xtc).replace(os.sep, "/")
+    d = dialog.OpenDialog(structure=str(gro), trajectory=mixed)
+    assert d.trajectory_edit.text() == os.path.normpath(mixed)
+    assert d.paths() == (str(gro), os.path.normpath(mixed))
+    assert dialog.OpenDialog().structure_edit.text() == ""
     d.deleteLater()
 
 

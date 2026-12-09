@@ -31,6 +31,11 @@ TRAJECTORY_FILTER = (
 )
 
 
+def _shown_path(path):
+    """A path as the user should read it: native separators, nothing for empty."""
+    return os.path.normpath(path) if path else ""
+
+
 def describe_pair(structure, trajectory):
     """(text for the dialog, True when the pair can be opened)."""
     lines = []
@@ -67,8 +72,8 @@ class OpenDialog(QDialog):
             hint.setWordWrap(True)
             layout.addWidget(hint)
         form = QFormLayout()
-        self.structure_edit = QLineEdit(structure or "")
-        self.trajectory_edit = QLineEdit(trajectory or "")
+        self.structure_edit = QLineEdit(_shown_path(structure))
+        self.trajectory_edit = QLineEdit(_shown_path(trajectory))
         self.structure_edit.setPlaceholderText("conf.gro, md.gro or a PDB file")
         self.trajectory_edit.setPlaceholderText("traj.xtc, traj.trr or traj.dcd")
         form.addRow(

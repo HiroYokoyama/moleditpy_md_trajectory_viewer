@@ -40,7 +40,8 @@ Repo: [https://github.com/HiroYokoyama/moleditpy_md_trajectory_viewer](https://g
 - **Linked to MoleditPy**: the paused frame is the current molecule (up to the Large
   System Viewer's view-only limit), so measurement, export and other plugins work on it.
 - **Projects remember the trajectory**: a saved `.pmeprj` reopens the structure, the
-  trajectory and the frame.
+  trajectory and the frame, also when the project folder was moved with its files
+  (Large System Viewer 0.6.1 or later).
 - **Runs that are still writing**: an incomplete last frame is left out, so a trajectory
   can be opened while the simulation is running.
 - **Shared readers**: the XTC, TRR and DCD readers are registered in MoleditPy's
@@ -169,8 +170,11 @@ hub = getattr(mw, "moleditpy_trajectory", None)
 if hub is not None and getattr(hub, "api_version", 0) >= 1:
     info = hub.current()  # None when nothing is open
     # {"topology": ".../md.gro", "trajectory": ".../md.xtc", "n_atoms": 3302,
-    #  "n_frames": 101, "frame": 50, "time_ps": 500.0, "mode": "hybrid", ...}
-    hub.subscribe(on_change)  # called on open, close and each committed frame
+    #  "n_frames": 101, "frame": 50, "time_ps": 500.0, "mode": "hybrid",
+    #  "detached": False, ...}
+    # detached: True once the user edited the coordinates (LSV 0.6.1 or later;
+    # read it with info.get("detached", False)).
+    hub.subscribe(on_change)  # open, close, each committed frame, and detaching
 ```
 
 So a plugin such as an analysis tool can offer "analyse the open trajectory" and reuse
