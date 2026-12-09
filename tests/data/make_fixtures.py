@@ -85,16 +85,16 @@ def main(gro, xtc):
 
     # XTC paths the tutorial files do not reach.
     rng = np.random.default_rng(2)
-    with XTCFile(str(HERE / "wide.xtc"), "w") as xtc:
+    with XTCFile(str(HERE / "wide.xtc"), "w") as out:
         for k in range(3):
             # A span above 16,777 nm at precision 1000 needs the large-integer path.
             x = rng.uniform(0, 3, size=(40, 3)).astype(np.float32)
             x[0] = (20000.0 + k, 1.0, 1.0)
-            xtc.write(x, np.eye(3, dtype=np.float32) * 3, k, float(k))
-    with XTCFile(str(HERE / "coarse.xtc"), "w") as xtc:
+            out.write(x, np.eye(3, dtype=np.float32) * 3, k, float(k))
+    with XTCFile(str(HERE / "coarse.xtc"), "w") as out:
         for k in range(3):
             x = rng.uniform(0, 3, size=(50, 3)).astype(np.float32)
-            xtc.write(x, np.zeros((3, 3), np.float32), k, 0.5 * k, precision=100.0)
+            out.write(x, np.zeros((3, 3), np.float32), k, 0.5 * k, precision=100.0)
 
     ref = {}
     for name in ("wide", "coarse"):

@@ -1,5 +1,7 @@
 """TRR reader against MDAnalysis references and synthetic edge cases."""
 
+from pathlib import Path
+
 import pytest
 
 np = pytest.importorskip("numpy")
@@ -71,7 +73,7 @@ def test_zero_box_is_none(tmp_path):
 
 
 def test_truncated_last_frame(tmp_path):
-    raw = open(data("water300.trr"), "rb").read()
+    raw = Path(data("water300.trr")).read_bytes()
     path = tmp_path / "cut.trr"
     path.write_bytes(raw[:-50])
     with xdr.open_trr(str(path)) as f:

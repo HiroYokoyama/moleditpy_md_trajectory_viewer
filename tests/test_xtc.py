@@ -1,6 +1,8 @@
 """XTC reader against MDAnalysis references and a real GROMACS 2025.3 run."""
 
 import struct
+from itertools import pairwise
+from pathlib import Path
 
 import pytest
 
@@ -82,7 +84,7 @@ def test_atom_count_helper():
 
 def test_truncated_last_frame_is_left_out(tmp_path):
     """A run still writing its trajectory: the incomplete frame is skipped."""
-    raw = open(data("water300.xtc"), "rb").read()
+    raw = Path(data("water300.xtc")).read_bytes()
     cut = tmp_path / "running.xtc"
     cut.write_bytes(raw[:-100])
     with xdr.open_xtc(str(cut)) as f:
@@ -116,8 +118,8 @@ def test_bad_files(tmp_path, content, message):
 
 
 def test_frames_with_different_atom_counts(tmp_path):
-    a = open(data("water300.xtc"), "rb").read()
-    b = open(data("tiny3.xtc"), "rb").read()
+    a = Path(data("water300.xtc")).read_bytes()
+    b = Path(data("tiny3.xtc")).read_bytes()
     path = tmp_path / "mixed.xtc"
     path.write_bytes(a + b)
     with pytest.raises(FormatError, match="frame 7 has 3 atoms"):
@@ -125,7 +127,7 @@ def test_frames_with_different_atom_counts(tmp_path):
 
 
 def test_corrupt_compressed_data_raises_format_error(tmp_path):
-    raw = bytearray(open(data("water300.xtc"), "rb").read())
+    raw = bytearray(Path(data("water300.xtc")).read_bytes())
     size = xdr._xtc_frame_size(raw, 0)[0]
     raw[120 : size - 8] = b"\xff" * (size - 128)
     path = tmp_path / "corrupt.xtc"
@@ -137,13 +139,12 @@ def test_corrupt_compressed_data_raises_format_error(tmp_path):
 
 
 def test_invalid_small_index(tmp_path):
-    raw = bytearray(open(data("water300.xtc"), "rb").read())
+    raw = bytearray(Path(data("water300.xtc")).read_bytes())
     struct.pack_into(">i", raw, 56 + 28, 200)  # smallidx beyond the table
     path = tmp_path / "idx.xtc"
     path.write_bytes(bytes(raw))
-    with xdr.open_xtc(str(path)) as f:
-        with pytest.raises(FormatError, match="small index"):
-            f.read_frame(0)
+    with xdr.open_xtc(str(path)) as f, pytest.raises(FormatError, match="small index"):
+        f.read_frame(0)
 
 
 def test_index_range_and_close():
@@ -163,7 +164,7 @@ def test_magic_ints_table():
     m = xdr.MAGICINTS
     assert len(m) == 73 and xdr.FIRSTIDX == 9
     assert set(m[:9]) == {0} and m[9] == 8 and m[-1] == 2**24
-    assert all(a < b for a, b in zip(m[9:], m[10:]))
+    assert all(a < b for a, b in pairwise(m[9:]))
 
 
 @pytest.mark.skipif(
