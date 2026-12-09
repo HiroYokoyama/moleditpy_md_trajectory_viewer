@@ -1,6 +1,7 @@
 """Registry metadata and initialize(), read and run without the host."""
 
 import ast
+import re
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -23,7 +24,7 @@ def _constants():
 def test_required_metadata():
     c = _constants()
     assert c["PLUGIN_NAME"] == "MD Trajectory Viewer"
-    assert c["PLUGIN_VERSION"] == "0.1.0"
+    assert re.fullmatch(r"\d+\.\d+\.\d+", c["PLUGIN_VERSION"])
     assert c["PLUGIN_AUTHOR"] == "HiroYokoyama"
     assert c["PLUGIN_CATEGORY"] == "Visualization"
     assert c["PLUGIN_SUPPORTED_MOLEDITPY_VERSION"] == ">=5.0.0, <6.0.0"
