@@ -70,18 +70,23 @@ def structure_atom_count(path):
             f.readline()
             line = f.readline()
         try:
-            return int(line.split()[0])
+            count = int(line.split()[0])
         except (IndexError, ValueError):
             raise FormatError(
                 f"{os.path.basename(path)} is not a GRO file (no atom count)"
             ) from None
+        if count <= 0:
+            raise FormatError(
+                f"{os.path.basename(path)} has an invalid atom count ({count})"
+            )
+        return count
     if ext in (".pdb", ".ent"):
         count = 0
         with open(path, "rb") as f:
             for line in f:
                 if line.startswith((b"ATOM  ", b"HETATM")):
                     count += 1
-                elif line.startswith((b"ENDMDL", b"END")) and count:
+                elif line[:6].rstrip() in (b"ENDMDL", b"END") and count:
                     break
         if not count:
             raise FormatError(f"{os.path.basename(path)} has no ATOM records")

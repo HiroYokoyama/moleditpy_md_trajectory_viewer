@@ -6,6 +6,7 @@ headers once, so frames are read on demand.  Coordinates are returned in Angstro
 times in ps.
 """
 
+import math
 import struct
 
 try:
@@ -42,9 +43,9 @@ def _pad4(n):
 
 
 def _box(values, scale):
-    """3x3 rows-are-vectors cell in Angstrom, or None for an all-zero box."""
+    """3x3 rows-are-vectors cell in Angstrom, or None for an all-zero or non-finite box."""
     box = np.asarray(values, dtype=np.float64).reshape(3, 3) * scale
-    return None if not np.any(box) else box
+    return None if not np.all(np.isfinite(box)) or not np.any(box) else box
 
 
 # ------------------------------------------------------------------------ XTC
@@ -121,16 +122,20 @@ def decode_xtc_coords(mm, pos, natoms):
     maxint = comp[4:7]
     smallidx = comp[7]
     nbytes = comp[8]
-    if not precision > 0:
+    if not (math.isfinite(precision) and precision > 0):
         raise FormatError(f"invalid XTC precision {precision}")
     if not FIRSTIDX <= smallidx < len(MAGICINTS):
         raise FormatError(f"invalid XTC small index {smallidx}")
     start = pos + _XTC_COMP.size
+    if nbytes < 0 or start + nbytes > len(mm):
+        raise FormatError(f"invalid XTC compressed size {nbytes}")
     bits = _Bits(bytes(mm[start : start + nbytes]))
     read = bits.read
     read_ints = bits.read_ints
 
     sizeint = [maxint[k] - minint[k] + 1 for k in range(3)]
+    if any(s <= 0 for s in sizeint):
+        raise FormatError("invalid XTC coordinate bounds")
     if any(s > 0xFFFFFF for s in sizeint):
         large = [max(int(s).bit_length(), 0) for s in sizeint]
         bitsize = 0
@@ -251,9 +256,20 @@ def open_xtc(path, n_atoms=None):
 def xtc_atom_count(path):
     with open(path, "rb") as f:
         head = f.read(_XTC_HEAD.size)
-    if len(head) < _XTC_HEAD.size or struct.unpack(">i", head[:4])[0] != XTC_MAGIC:
+    if len(head) < _XTC_HEAD.size:
         raise FormatError("not an XTC file")
-    return struct.unpack(">i", head[4:8])[0]
+    fields = _XTC_HEAD.unpack(head)
+    magic, natoms = fields[0], fields[1]
+    if magic == XTC_MAGIC_LARGE:
+        raise FormatError(
+            "this XTC file uses the large-system layout of GROMACS 2023 "
+            "(magic 2023), which is not supported"
+        )
+    if magic != XTC_MAGIC:
+        raise FormatError("not an XTC file")
+    if natoms <= 0 or fields[-1] != natoms:
+        raise FormatError("inconsistent XTC atom count")
+    return natoms
 
 
 # ------------------------------------------------------------------------ TRR
@@ -283,21 +299,34 @@ def _trr_header(mm, pos):
     magic, _slen, nchar = struct.unpack_from(">iii", mm, pos)
     if magic != TRR_MAGIC:
         raise FormatError(f"bad TRR magic number {magic} at byte {pos}")
+    if nchar < 0:
+        raise FormatError(f"negative TRR version length {nchar} at byte {pos}")
     p = pos + 12 + _pad4(nchar)
     if p + _TRR_SIZES.size > len(mm):
         raise FormatError("truncated frame header")
     head = dict(zip(_TRR_FIELDS, _TRR_SIZES.unpack_from(mm, p)))
     p += _TRR_SIZES.size
+    for key in _TRR_FIELDS[:10]:
+        if head[key] < 0:
+            raise FormatError(f"negative TRR {key} ({head[key]}) at byte {pos}")
     natoms = head["natoms"]
     if natoms <= 0:
         raise FormatError(f"invalid atom count {natoms} at byte {pos}")
     if head["box_size"]:
+        if head["box_size"] % 9 != 0:
+            raise FormatError(f"invalid TRR box_size {head['box_size']} at byte {pos}")
         real = head["box_size"] // 9
     elif head["x_size"]:
+        if head["x_size"] % (3 * natoms) != 0:
+            raise FormatError(f"invalid TRR x_size {head['x_size']} at byte {pos}")
         real = head["x_size"] // (3 * natoms)
     elif head["v_size"]:
+        if head["v_size"] % (3 * natoms) != 0:
+            raise FormatError(f"invalid TRR v_size {head['v_size']} at byte {pos}")
         real = head["v_size"] // (3 * natoms)
     elif head["f_size"]:
+        if head["f_size"] % (3 * natoms) != 0:
+            raise FormatError(f"invalid TRR f_size {head['f_size']} at byte {pos}")
         real = head["f_size"] // (3 * natoms)
     else:
         raise FormatError(f"cannot tell the precision of the frame at byte {pos}")
@@ -419,9 +448,15 @@ def open_trr(path, n_atoms=None):
 
 def trr_atom_count(path):
     with open(path, "rb") as f:
-        head = f.read(200)
+        prefix = f.read(12)
+        if len(prefix) < 12:
+            raise FormatError("not a TRR file")
+        magic, _slen, nchar = struct.unpack(">iii", prefix)
+        if magic != TRR_MAGIC or nchar < 0 or nchar > 1_000_000:
+            raise FormatError("not a TRR file")
+        rest = f.read(_pad4(nchar) + _TRR_SIZES.size + 16)
     try:
-        info, _p = _trr_header(head, 0)
+        info, _p = _trr_header(prefix + rest, 0)
     except (FormatError, struct.error):
         raise FormatError("not a TRR file") from None
     return info["natoms"]

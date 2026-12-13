@@ -177,12 +177,14 @@ def _index(path, mm, handle):
     # A frame whose first record is not where it should be means a corrupt file.
     recs.read(offsets[-1] + (2 * marker + 48 if has_cell else 0))
 
-    if delta and nsavc:
-        times = [(istart + i * nsavc) * delta * AKMA_PS for i in range(n_frames)]
+    if nsavc:
         steps = [istart + i * nsavc for i in range(n_frames)]
     else:
-        times = [None] * n_frames
         steps = [None] * n_frames
+    if delta and math.isfinite(delta) and nsavc:
+        times = [(istart + i * nsavc) * delta * AKMA_PS for i in range(n_frames)]
+    else:
+        times = [None] * n_frames
     frames = DCDFrames(
         path,
         mm,
@@ -200,7 +202,7 @@ def _index(path, mm, handle):
 
 
 def _titles(mm, start, length, endian):
-    count = struct.unpack_from(endian + "i", mm, start)[0]
+    count = max(0, struct.unpack_from(endian + "i", mm, start)[0])
     raw = bytes(mm[start + 4 : start + 4 + min(count * 80, length - 4)])
     lines = [raw[i : i + 80].decode("latin-1").strip() for i in range(0, len(raw), 80)]
     return "\n".join(line for line in lines if line)
@@ -214,6 +216,9 @@ def dcd_atom_count(path):
         _s, _n, pos = recs.read(0, 84)
         _s, _n, pos = recs.read(pos)
         s, _n, _pos = recs.read(pos, 4)
-        return struct.unpack_from(endian + "i", mm, s)[0]
+        natoms = struct.unpack_from(endian + "i", mm, s)[0]
+        if natoms <= 0:
+            raise FormatError(f"invalid atom count {natoms}")
+        return natoms
     finally:
         IndexedFrames.release(mm, handle)
