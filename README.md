@@ -3,6 +3,7 @@
 [![CI](https://github.com/HiroYokoyama/moleditpy_md_trajectory_viewer/actions/workflows/test.yml/badge.svg)](https://github.com/HiroYokoyama/moleditpy_md_trajectory_viewer/actions/workflows/test.yml)
 [![MoleditPy](https://img.shields.io/badge/MoleditPy->=5.0.0-3577F7)](https://github.com/HiroYokoyama/python_molecular_editor)
 [![GitHub tag](https://img.shields.io/github/v/tag/HiroYokoyama/moleditpy_md_trajectory_viewer?label=version)](https://github.com/HiroYokoyama/moleditpy_md_trajectory_viewer/tags)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25158972.svg)](https://doi.org/10.5281/zenodo.25158972)
 
 A **MoleditPy** plugin that plays molecular dynamics trajectories: **GROMACS XTC and TRR**
 and **CHARMM / NAMD / OpenMM DCD**, shown with their **GRO or PDB** structure file in the
