@@ -40,6 +40,8 @@ def _cos(degrees):
 
 def cell_from_parameters(a, b, c, alpha, beta, gamma):
     """Rows-are-vectors cell from lengths (Angstrom) and angles (degrees)."""
+    if not all(math.isfinite(v) for v in (a, b, c, alpha, beta, gamma)):
+        return None
     ca, cb, cg = _cos(alpha), _cos(beta), _cos(gamma)
     sg = 1.0 if gamma == 90.0 else math.sin(math.radians(gamma))
     if a <= 0 or b <= 0 or c <= 0 or abs(sg) < 1e-8:
@@ -47,7 +49,7 @@ def cell_from_parameters(a, b, c, alpha, beta, gamma):
     cx = c * cb
     cy = c * (ca - cb * cg) / sg
     cz2 = c * c - cx * cx - cy * cy
-    if cz2 <= 0:
+    if cz2 <= 1e-12 * c * c:
         return None
     return np.array(
         [[a, 0.0, 0.0], [b * cg, b * sg, 0.0], [cx, cy, math.sqrt(cz2)]],
