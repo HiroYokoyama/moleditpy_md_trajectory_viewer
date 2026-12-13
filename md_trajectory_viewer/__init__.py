@@ -9,7 +9,7 @@ read XTC, TRR and DCD files with them too.  See README.md for the API.
 """
 
 PLUGIN_NAME = "MD Trajectory Viewer"
-PLUGIN_VERSION = "0.1.3"
+PLUGIN_VERSION = "0.1.4"
 PLUGIN_AUTHOR = "HiroYokoyama"
 PLUGIN_DESCRIPTION = (
     "Plays GROMACS XTC/TRR and CHARMM/NAMD/OpenMM DCD trajectories with their GRO or "
