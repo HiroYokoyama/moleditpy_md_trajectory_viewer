@@ -83,8 +83,11 @@ def test_matching_skips_wrong_counts_and_bad_files(run_dir):
 def test_current_structure_wins_when_it_matches(run_dir, tmp_path_factory):
     elsewhere = tmp_path_factory.mktemp("elsewhere")
     current = shutil.copy(data("water300.gro"), elsewhere / "mine.gro")
-    xtc = str(run_dir / "md.xtc")
+    xtc = str(shutil.copy(run_dir / "md.xtc", run_dir / "traj.xtc"))
     assert topology.find_structure(xtc, 300, current=str(current)) == str(current)
+    beside = str(run_dir / "npt.gro")
+    xtc = str(run_dir / "md.xtc")
+    assert topology.find_structure(xtc, 300, current=beside) == beside
     wrong = write_gro(elsewhere / "small.gro", 4)
     assert (
         os.path.basename(topology.find_structure(xtc, 300, current=wrong)) == "md.gro"
@@ -98,6 +101,16 @@ def test_current_structure_wins_when_it_matches(run_dir, tmp_path_factory):
     assert os.path.basename(topology.find_structure(xtc, 300, current=str(xyz))) == (
         "md.gro"
     )
+
+
+def test_structure_of_another_folder_gives_way_to_the_same_name(
+    run_dir, tmp_path_factory
+):
+    # Another system can have the same number of atoms.
+    folder = tmp_path_factory.mktemp("other")
+    other = str(shutil.copy(data("water300.gro"), folder / "other_system.gro"))
+    xtc = str(run_dir / "md.xtc")
+    assert topology.find_structure(xtc, 300, current=other) == str(run_dir / "md.gro")
 
 
 def test_missing_folder():

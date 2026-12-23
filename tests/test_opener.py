@@ -128,7 +128,8 @@ def test_prefers_the_open_structure(run_dir, tmp_path_factory):
     shutil.copy(data("water300.gro"), other)
     hub = FakeHub(current={"topology": str(other)})
     op, _mw, _ui = make(hub)
-    op.open_file(str(run_dir / "md.xtc"))
+    traj = shutil.copy(run_dir / "md.xtc", run_dir / "traj.xtc")
+    op.open_file(str(traj))
     assert hub.opened[0][0] == str(other)
 
 
