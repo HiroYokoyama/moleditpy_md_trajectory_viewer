@@ -72,7 +72,8 @@ Repo: [https://github.com/HiroYokoyama/moleditpy_md_trajectory_viewer](https://g
 **Which structure file is used.** The first one with the right atom count, in this order:
 
 1. the structure already open in the Large System Viewer, so opening `conf.gro` and then
-   `traj.xtc` uses that `conf.gro`;
+   `traj.xtc` uses that `conf.gro`. If it is from another folder and the trajectory has
+   a file of its own name (2.), that file is used;
 2. a `.gro`, `.pdb` or `.ent` file with the trajectory's name (`run.xtc` -> `run.gro`);
 3. usual GROMACS names: `md`, `confout`, `prod`, `production`, `npt`, `nvt`, `em`, `minim`,
    `conf`, `system`, `solv_ions`, `start`;

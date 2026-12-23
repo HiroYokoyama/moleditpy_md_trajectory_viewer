@@ -94,8 +94,17 @@ def structure_atom_count(path):
     raise FormatError(f"not a supported structure file: {os.path.basename(path)}")
 
 
+def _stem(path):
+    return os.path.splitext(os.path.basename(path))[0].lower()
+
+
+def _same_folder(a, b):
+    a, b = (os.path.dirname(os.path.realpath(p)) for p in (a, b))
+    return os.path.normcase(a) == os.path.normcase(b)
+
+
 def _rank(path, stem):
-    name = os.path.splitext(os.path.basename(path))[0].lower()
+    name = _stem(path)
     ext_rank = STRUCTURE_EXTENSIONS.index(extension(path))
     if name == stem:
         return (0, 0, ext_rank, name)
@@ -107,7 +116,7 @@ def _rank(path, stem):
 def candidates(trajectory):
     """Structure files beside a trajectory, most likely first."""
     folder = os.path.dirname(os.path.abspath(trajectory))
-    stem = os.path.splitext(os.path.basename(trajectory))[0].lower()
+    stem = _stem(trajectory)
     try:
         names = os.listdir(folder)
     except OSError:
@@ -135,16 +144,20 @@ def matching_structures(trajectory, n_atoms):
 def find_structure(trajectory, n_atoms, current=None):
     """The structure to show a trajectory with, or None.
 
-    ``current`` is the structure already open (from the Large System Viewer); it wins
-    when its atom count matches, so opening a GRO and then its XTC just works.
+    ``current`` is the structure already open (from the Large System Viewer). It wins
+    when its atom count matches, so opening a GRO and then its XTC just works, but a
+    structure of another folder gives way to the file with the trajectory's name.
     """
+    matches = matching_structures(trajectory, n_atoms)
+    if matches and current and not _same_folder(current, trajectory):
+        if _stem(matches[0]) == _stem(trajectory):
+            return matches[0]
     if current and os.path.isfile(current) and is_structure(current):
         try:
             if structure_atom_count(current) == n_atoms:
                 return current
         except (OSError, FormatError):
             pass
-    matches = matching_structures(trajectory, n_atoms)
     return matches[0] if matches else None
 
 
