@@ -227,7 +227,7 @@ Large System Viewer keeps the last 8 frames read, so stepping back and forth is 
 
 1. Install the **Large System Viewer** (0.6.0 or later).
 2. Install **MD Trajectory Viewer** from the
-   [MoleditPy Plugin Explorer](https://hiroyokoyama.github.io/moleditpy-plugins/explorer/?q=MD+Trajectory+Viewer),
+   [MoleditPy Plugin Explorer](https://hiroyokoyama.github.io/moleditpy-plugins/explorer/?n=MD+Trajectory+Viewer),
    or copy the `md_trajectory_viewer/` folder into your plugins directory:
    - **Windows**: `C:\Users\<YourName>\.moleditpy\plugins\`
    - **Linux / macOS**: `~/.moleditpy/plugins/`
